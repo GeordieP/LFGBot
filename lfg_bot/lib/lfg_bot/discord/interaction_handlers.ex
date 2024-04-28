@@ -8,6 +8,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
   alias LfgBot.LfgSystem.{Session, RegisteredGuildChannel}
   alias Nostrum.Struct.{Interaction, User, Message, Embed}
   alias Nostrum.Struct.Component.{ActionRow, Button}
+  alias Nostrum.Constants
   alias Nostrum.Snowflake
 
   # Interaction response docs:
@@ -48,7 +49,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
 
   defp maybe_register_channel({:registered, %Message{} = message}, interaction, _, _) do
     DiscordAPI.create_interaction_response(interaction, %{
-      type: 4,
+      type: Constants.InteractionCallbackType.channel_message_with_source(),
       data: %{
         # ephemeral: flag 1<<6
         flags: 1 <<< 6,
@@ -76,7 +77,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
 
       {:error, error} ->
         DiscordAPI.create_interaction_response(interaction, %{
-          type: 4,
+          type: Constants.InteractionCallbackType.channel_message_with_source(),
           data: %{
             # ephemeral: flag 1<<6
             flags: 1 <<< 6,
@@ -91,7 +92,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
 
   defp send_registration_response(%Interaction{} = interaction, reg_id) do
     DiscordAPI.create_interaction_response(interaction, %{
-      type: 4,
+      type: Constants.InteractionCallbackType.channel_message_with_source(),
       data: %{
         # suppress notifications: flag 1<<12
         flags: 1 <<< 12,
@@ -127,7 +128,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
           components: build_session_buttons(session)
         )
 
-      DiscordAPI.create_interaction_response(interaction, %{type: 6})
+      DiscordAPI.create_interaction_response(interaction, %{
+        type: Constants.InteractionCallbackType.deferred_update_message()
+      })
     rescue
       e ->
         DiscordAPI.delete_message(channel_id, setup_msg_id)
@@ -146,7 +149,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
       Snowflake.cast!(session.message_id)
     )
 
-    DiscordAPI.create_interaction_response(interaction, %{type: 6})
+    DiscordAPI.create_interaction_response(interaction, %{
+      type: Constants.InteractionCallbackType.deferred_update_message()
+    })
   end
 
   def player_join(%Interaction{} = interaction, %User{} = user, session_id) do
@@ -161,7 +166,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
             embeds: build_session_msg_embeds(session)
           )
 
-        DiscordAPI.create_interaction_response(interaction, %{type: 7})
+        DiscordAPI.create_interaction_response(interaction, %{
+          type: Constants.InteractionCallbackType.deferred_update_message()
+        })
 
       {:error, %Ash.Error.Invalid{errors: errors}} ->
         case List.first(errors) do
@@ -171,7 +178,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
               "[NOOP] [PLAYER JOIN] #{message} | player: #{user.username} #{user.id} | session id: #{session_id}"
             )
 
-            DiscordAPI.create_interaction_response(interaction, %{type: 7})
+            DiscordAPI.create_interaction_response(interaction, %{
+              type: Constants.InteractionCallbackType.deferred_update_message()
+            })
 
           # player is already in the reserve list
           %Ash.Error.Changes.InvalidChanges{message: message, path: [:player_reserve]} ->
@@ -179,7 +188,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
               "[NOOP] [PLAYER JOIN] #{message} | player: #{user.username} #{user.id} | session id: #{session_id}"
             )
 
-            DiscordAPI.create_interaction_response(interaction, %{type: 7})
+            DiscordAPI.create_interaction_response(interaction, %{
+              type: Constants.InteractionCallbackType.deferred_update_message()
+            })
         end
     end
   end
@@ -194,7 +205,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
       embeds: build_session_msg_embeds(session)
     )
 
-    DiscordAPI.create_interaction_response(interaction, %{type: 7})
+    DiscordAPI.create_interaction_response(interaction, %{
+      type: Constants.InteractionCallbackType.deferred_update_message()
+    })
   end
 
   def shuffle_teams(%Interaction{} = interaction, invoker_id, session_id) do
@@ -207,7 +220,9 @@ defmodule LfgBot.Discord.InteractionHandlers do
       embeds: build_session_msg_embeds(session)
     )
 
-    DiscordAPI.create_interaction_response(interaction, %{type: 7})
+    DiscordAPI.create_interaction_response(interaction, %{
+      type: Constants.InteractionCallbackType.deferred_update_message()
+    })
   end
 
   def initialize_player_kick(%Interaction{} = interaction, invoker_id, session_id) do
@@ -217,7 +232,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
       msg = "only the session leader can perform this action"
 
       DiscordAPI.create_interaction_response(interaction, %{
-        type: 4,
+        type: Constants.InteractionCallbackType.channel_message_with_source(),
         data: %{
           # ephemeral: flag 1<<6
           flags: 1 <<< 6,
@@ -229,7 +244,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
     end
 
     DiscordAPI.create_interaction_response(interaction, %{
-      type: 4,
+      type: Constants.InteractionCallbackType.channel_message_with_source(),
       data: %{
         # ephemeral: flag 1<<6
         flags: 1 <<< 6,
@@ -246,7 +261,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
       msg = "only the session leader can perform this action"
 
       DiscordAPI.create_interaction_response(interaction, %{
-        type: 4,
+        type: Constants.InteractionCallbackType.channel_message_with_source(),
         data: %{
           # ephemeral: flag 1<<6
           flags: 1 <<< 6,
@@ -258,7 +273,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
     end
 
     DiscordAPI.create_interaction_response(interaction, %{
-      type: 7,
+      type: Constants.InteractionCallbackType.update_message(),
       data: %{
         components: build_kick_player_components(session_id, player_to_kick_id)
       }
@@ -273,7 +288,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
       msg = "only the session leader can perform this action"
 
       DiscordAPI.create_interaction_response(interaction, %{
-        type: 4,
+        type: Constants.InteractionCallbackType.channel_message_with_source(),
         data: %{
           # ephemeral: flag 1<<6
           flags: 1 <<< 6,
@@ -294,7 +309,11 @@ defmodule LfgBot.Discord.InteractionHandlers do
       )
 
     # ACK the interaction, then delete the 'kick player' message
-    {:ok} = DiscordAPI.create_interaction_response(interaction, %{type: 6})
+    {:ok} =
+      DiscordAPI.create_interaction_response(interaction, %{
+        type: Constants.InteractionCallbackType.deferred_update_message()
+      })
+
     DiscordAPI.delete_interaction_response(interaction)
   end
 
@@ -397,7 +416,7 @@ defmodule LfgBot.Discord.InteractionHandlers do
         components: [
           # NOTE: seems that using the select_menu function doesn't actually let you use type 5, it always sends a type 3
           %Nostrum.Struct.Component{
-            type: 5,
+            type: Constants.InteractionCallbackType.deferred_channel_message_with_source(),
             custom_id: "LFGBOT_KICK_SELECT_" <> session_id,
             min_values: 1,
             max_values: 1,
